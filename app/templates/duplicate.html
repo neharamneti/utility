@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Excel Comparison Tool</title>
+<style>
+* { box-sizing: border-box; }
+body {
+    margin:0;
+    font-family:"Segoe UI";
+    background:linear-gradient(135deg,#667eea,#764ba2);
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+.card {
+    background:#fff;
+    width:540px;
+    padding:30px;
+    border-radius:16px;
+}
+.file-item {
+    background:#f2f2f2;
+    padding:8px;
+    margin-top:8px;
+    display:flex;
+    justify-content:space-between;
+}
+.remove { cursor:pointer; color:red; }
+button {
+    margin-top:20px;
+    width:100%;
+    padding:14px;
+    background:#667eea;
+    color:white;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+}
+button:hover {
+    background:#5568d3;
+}
+button:disabled {
+    opacity:0.6;
+    cursor:not-allowed;
+}
+.error {
+    background:#ffebee;
+    color:#c62828;
+    padding:12px;
+    border-radius:6px;
+    margin-top:12px;
+    display:none;
+    border-left:4px solid #d32f2f;
+}
+.success {
+    background:#e8f5e9;
+    color:#2e7d32;
+    padding:12px;
+    border-radius:6px;
+    margin-top:12px;
+    display:none;
+    border-left:4px solid #388e3c;
+}
+</style>
+</head>
+
+<body>
+<div class="card">
+<h2>Excel Comparison Tool</h2>
+
+<form id="compareForm" enctype="multipart/form-data">
+
+<label>Existing Files</label>
+<input type="file" id="oldFiles" multiple>
+<div id="fileList"></div>
+<input type="file" name="ayio" id="hiddenAyio" multiple hidden>
+
+<label>New File</label>
+<input type="file" id="newFile" name="ayio2" required>
+
+<button type="submit" id="submitBtn">Compare & Download</button>
+</form>
+
+<div id="errorMsg" class="error"></div>
+<div id="successMsg" class="success"></div>
+</div>
+
+<script>
+let selectedFiles=[];
+const oldFiles=document.getElementById("oldFiles");
+const fileList=document.getElementById("fileList");
+const hiddenAyio=document.getElementById("hiddenAyio");
+const compareForm=document.getElementById("compareForm");
+const errorMsg=document.getElementById("errorMsg");
+const successMsg=document.getElementById("successMsg");
+const submitBtn=document.getElementById("submitBtn");
+
+oldFiles.addEventListener("change",()=>{
+    for(let f of oldFiles.files){selectedFiles.push(f);}
+    render(); oldFiles.value="";
+});
+
+function render(){
+    fileList.innerHTML="";
+    const dt=new DataTransfer();
+    selectedFiles.forEach((f,i)=>{
+        dt.items.add(f);
+        fileList.innerHTML+=`
+        <div class="file-item">${f.name}
+        <span class="remove" onclick="removeFile(${i})">✖</span></div>`;
+    });
+    hiddenAyio.files=dt.files;
+}
+
+function removeFile(i){
+    selectedFiles.splice(i,1); render();
+}
+
+compareForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    errorMsg.style.display = 'none';
+    successMsg.style.display = 'none';
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Processing...';
+    
+    const formData = new FormData(compareForm);
+    
+    try {
+        const response = await fetch('/duplicate', {
+            method: 'POST',
+            body: formData
+        });
+        
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(errorText || `Error: ${response.status}`);
+        }
+        
+        // Success - file download
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'duplicate_output.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        a.remove();
+        
+        successMsg.textContent = '✓ Comparison completed! File downloaded successfully.';
+        successMsg.style.display = 'block';
+        compareForm.reset();
+        selectedFiles = [];
+        render();
+        
+    } catch (error) {
+        errorMsg.textContent = '✗ Error: ' + error.message;
+        errorMsg.style.display = 'block';
+    } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Compare & Download';
+    }
+});
+</script>
+</body>
+</html>
+

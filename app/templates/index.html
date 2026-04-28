@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Excel Comparison Tool</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", Tahoma, sans-serif;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.card {
+    background: #fff;
+    width: 540px;
+    padding: 30px 35px;
+    border-radius: 16px;
+    box-shadow: 0 25px 50px rgba(0,0,0,.25);
+}
+
+h2 { text-align: center; margin-bottom: 5px; }
+.subtitle { text-align: center; font-size: 14px; color: #666; }
+
+label { font-weight: 600; margin-top: 18px; display: block; }
+
+input[type="file"] { margin-top: 8px; width: 100%; }
+
+.file-item {
+    background: #f2f2f2;
+    padding: 8px 12px;
+    border-radius: 8px;
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+}
+
+.remove {
+    color: #e53e3e;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+button {
+    margin-top: 30px;
+    width: 100%;
+    padding: 14px;
+    font-size: 16px;
+    font-weight: bold;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #667eea, #5a67d8);
+    color: white;
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+<h2>Excel Comparison Tool</h2>
+<div class="subtitle">Detect duplicates using KEY column</div>
+
+<form method="POST" enctype="multipart/form-data" id="compareForm">
+
+    <label>Existing Files (Multiple)</label>
+    <input type="file" id="oldFiles" multiple accept=".xlsx,.xls">
+    <div id="fileList"></div>
+
+    <!-- hidden input that Flask reads -->
+    <input type="file" name="ayio" id="hiddenAyio" multiple hidden>
+
+    <label>New File to Compare</label>
+    <input type="file" name="ayio2" required accept=".xlsx,.xls">
+
+    <button type="submit">Compare & Download</button>
+
+</form>
+</div>
+
+<script>
+let selectedFiles = [];
+const oldFiles = document.getElementById("oldFiles");
+const fileList = document.getElementById("fileList");
+const hiddenAyio = document.getElementById("hiddenAyio");
+const form = document.getElementById("compareForm");
+
+oldFiles.addEventListener("change", () => {
+    for (let file of oldFiles.files) {
+        selectedFiles.push(file);
+    }
+    render();
+    oldFiles.value = "";
+});
+
+function render() {
+    fileList.innerHTML = "";
+    const dt = new DataTransfer();
+
+    selectedFiles.forEach((file, i) => {
+        dt.items.add(file);
+        fileList.innerHTML += `
+            <div class="file-item">
+                ${file.name}
+                <span class="remove" onclick="removeFile(${i})">✖</span>
+            </div>
+        `;
+    });
+
+    hiddenAyio.files = dt.files;
+}
+
+function removeFile(index) {
+    selectedFiles.splice(index, 1);
+    render();
+}
+</script>
+
+</body>
+</html>
+

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Duplicate Analysis Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .content {
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+        
+        .error {
+            color: #d32f2f;
+            padding: 20px;
+            background: #ffebee;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 1.1em;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.3);
+            transition: transform 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-card h3 {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+        
+        .stat-card .number {
+            font-size: 2.5em;
+            font-weight: bold;
+        }
+        
+        .new-card {
+            background: linear-gradient(135deg, #43a047 0%, #66bb6a 100%);
+            box-shadow: 0 5px 20px rgba(67, 160, 71, 0.3);
+        }
+        
+        .duplicate-card {
+            background: linear-gradient(135deg, #e53935 0%, #ef5350 100%);
+            box-shadow: 0 5px 20px rgba(229, 57, 53, 0.3);
+        }
+        
+        .section {
+            margin-top: 40px;
+        }
+        
+        .section-title {
+            font-size: 1.5em;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .file-breakdown {
+            display: grid;
+            gap: 15px;
+        }
+        
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 8px;
+            border-left: 5px solid #667eea;
+        }
+        
+        .file-name {
+            font-weight: 500;
+            color: #333;
+            flex: 1;
+        }
+        
+        .file-count {
+            background: #667eea;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            min-width: 60px;
+            text-align: center;
+        }
+        
+        .nav-links {
+            margin-top: 30px;
+            text-align: center;
+        }
+        
+        .nav-links a {
+            display: inline-block;
+            margin: 0 10px;
+            padding: 12px 30px;
+            background: #667eea;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            transition: background 0.3s ease;
+        }
+        
+        .nav-links a:hover {
+            background: #764ba2;
+        }
+        
+        .summary-box {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 5px solid #43a047;
+        }
+        
+        .percentage {
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Duplicate Analysis Dashboard</h1>
+            <p>Comprehensive breakdown of your data comparison</p>
+        </div>
+        
+        {% if error %}
+            <div class="content">
+                <div class="error">{{ error }}</div>
+            </div>
+        {% elif data %}
+            <div class="content">
+                <!-- SUMMARY -->
+                <div class="summary-box">
+                    <strong>Total Records Processed:</strong> {{ data.total_rows }}
+                </div>
+                
+                <!-- STATS GRID -->
+                <div class="stats-grid">
+                    <div class="stat-card new-card">
+                        <h3>✓ NEW Records</h3>
+                        <div class="number">{{ data.new_count }}</div>
+                        <div class="percentage">{{ "%.1f"|format((data.new_count / data.total_rows * 100) if data.total_rows > 0 else 0) }}%</div>
+                    </div>
+                    
+                    <div class="stat-card duplicate-card">
+                        <h3>⚠ DUPLICATE Records</h3>
+                        <div class="number">{{ data.duplicate_count }}</div>
+                        <div class="percentage">{{ "%.1f"|format((data.duplicate_count / data.total_rows * 100) if data.total_rows > 0 else 0) }}%</div>
+                    </div>
+                </div>
+                
+                <!-- FILE BREAKDOWN -->
+                <div class="section">
+                    <h2 class="section-title">📁 Duplicates Found In (by File)</h2>
+                    {% if data.file_breakdown %}
+                        <div class="file-breakdown">
+                            {% for file, count in data.file_breakdown.items() %}
+                                <div class="file-item">
+                                    <span class="file-name">{{ file }}</span>
+                                    <span class="file-count">{{ count }} duplicates</span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p style="color: #666; padding: 20px; text-align: center;">No duplicates found.</p>
+                    {% endif %}
+                </div>
+                
+                <!-- NAVIGATION -->
+                <div class="nav-links">
+                    <a href="/">← Go to Home</a>
+                    <a href="/duplicate">↻ Run Another Check</a>
+                </div>
+            </div>
+        {% else %}
+            <div class="content">
+                <div class="error">No analysis data available. Please run a duplicate check first.</div>
+                <div class="nav-links" style="margin-top: 20px;">
+                    <a href="/">← Go to Home</a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</body>
+</html>
